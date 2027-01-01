@@ -1,9 +1,36 @@
-generator client { provider = "prisma-client-js" }
-datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+generator client {
+  provider = "prisma-client-js"
+}
 
-enum Role { CUSTOMER SELLER SUPER_ADMIN PRODUCT_MANAGER SUPPORT_AGENT ORDER_MANAGER REPORT_VIEWER }
-enum OrderStatus { PENDING CONFIRMED PREPARING SHIPPED DELIVERED CANCELLED }
-enum ConversationStatus { OPEN WAITING RESOLVED }
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  SELLER
+  SUPER_ADMIN
+  PRODUCT_MANAGER
+  SUPPORT_AGENT
+  ORDER_MANAGER
+  REPORT_VIEWER
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum ConversationStatus {
+  OPEN
+  WAITING
+  RESOLVED
+}
 
 model User {
   id           String   @id @default(cuid())
@@ -15,8 +42,8 @@ model User {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  products     Product[] @relation("SellerProducts")
-  orders       Order[] @relation("CustomerOrders")
+
+  products     Product[]      @relation("SellerProducts")
   assigned     Conversation[] @relation("AssignedAgent")
   messages     Message[]
   priceChanges PriceHistory[]
@@ -24,51 +51,52 @@ model User {
 }
 
 model Product {
-  id          String   @id @default(cuid())
-  nameAr      String
-  nameEn      String
+  id            String   @id @default(cuid())
+  nameAr        String
+  nameEn        String
   descriptionAr String?
   descriptionEn String?
-  priceIqd    Int
-  stock       Int      @default(0)
-  isPublished Boolean  @default(false)
-  sellerId    String?
-  seller      User?    @relation("SellerProducts", fields: [sellerId], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  priceIqd      Int
+  stock         Int      @default(0)
+  isPublished   Boolean  @default(false)
+  sellerId      String?
+  seller        User?    @relation("SellerProducts", fields: [sellerId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
   priceHistory PriceHistory[]
-  orderItems  OrderItem[]
+  orderItems   OrderItem[]
+
   @@index([isPublished, createdAt])
 }
 
 model PriceHistory {
-  id        String   @id @default(cuid())
-  productId String
-  product   Product  @relation(fields: [productId], references: [id])
+  id          String   @id @default(cuid())
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
   oldPriceIqd Int
   newPriceIqd Int
   changedById String
-  changedBy User @relation(fields: [changedById], references: [id])
-  createdAt DateTime @default(now())
+  changedBy   User     @relation(fields: [changedById], references: [id])
+  createdAt   DateTime @default(now())
 }
 
 model Order {
-  id          String @id @default(cuid())
-  orderNumber String @unique
-  customerId  String
-  customer    User @relation("CustomerOrders", fields: [customerId], references: [id])
-  status      OrderStatus @default(PENDING)
+  id          String      @id @default(cuid())
+  orderNumber String      @unique
+  customerName String
   totalIqd    Int
   address     String
   phone       String
-  createdAt   DateTime @default(now())
+  status      OrderStatus @default(PENDING)
+  createdAt   DateTime    @default(now())
   items       OrderItem[]
 }
 
 model OrderItem {
-  id           String @id @default(cuid())
+  id           String  @id @default(cuid())
   orderId      String
-  order        Order @relation(fields: [orderId], references: [id])
+  order        Order   @relation(fields: [orderId], references: [id])
   productId    String
   product      Product @relation(fields: [productId], references: [id])
   quantity     Int
@@ -76,36 +104,37 @@ model OrderItem {
 }
 
 model Conversation {
-  id           String @id @default(cuid())
+  id           String             @id @default(cuid())
   customerId   String
   assignedToId String?
-  assignedTo   User? @relation("AssignedAgent", fields: [assignedToId], references: [id])
+  assignedTo   User?              @relation("AssignedAgent", fields: [assignedToId], references: [id])
   status       ConversationStatus @default(OPEN)
   subject      String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   messages     Message[]
 }
 
 model Message {
-  id             String @id @default(cuid())
+  id             String       @id @default(cuid())
   conversationId String
   conversation   Conversation @relation(fields: [conversationId], references: [id])
   senderId       String
-  sender         User @relation(fields: [senderId], references: [id])
+  sender         User         @relation(fields: [senderId], references: [id])
   body           String
   attachmentUrl  String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime     @default(now())
 }
 
 model AuditLog {
-  id        String @id @default(cuid())
+  id        String   @id @default(cuid())
   actorId   String
-  actor     User @relation(fields: [actorId], references: [id])
+  actor     User     @relation(fields: [actorId], references: [id])
   action    String
   entity    String
   entityId  String?
   details   Json?
   createdAt DateTime @default(now())
+
   @@index([createdAt])
 }
